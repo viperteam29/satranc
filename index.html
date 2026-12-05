@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Açılış Tuzakları</title>
+  <meta name="description" content="Satranç açılış tuzakları: her hamle ayrı bir tahtada, açıklamalarıyla.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Açılış Tuzakları</h1>
+      <p class="sub">Her hamle ayrı bir tahtada. Kırmızı çerçeve hatayı, yeşil çerçeve cezayı gösterir. Tahtaya tıklayarak büyütebilirsin.</p>
+      <div class="filters" role="group" aria-label="Filtre">
+        <button class="chip active" data-filter="all">Hepsi</button>
+        <button class="chip" data-filter="white">Beyazın kurduğu</button>
+        <button class="chip" data-filter="black">Siyahın kurduğu</button>
+      </div>
+      <nav class="toc" id="toc" aria-label="Tuzaklar"></nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="traps"></main>
+
+  <footer class="wrap foot">
+    Notasyon: Ş = Şah, V = Vezir, K = Kale, F = Fil, A = At. Hamle kontrolü: <a href="https://github.com/jhlywa/chess.js">chess.js</a>.
+  </footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <button class="m-close" id="m-close" aria-label="Kapat">×</button>
+      <div class="m-head">
+        <div class="m-trap" id="m-trap"></div>
+        <div class="m-title" id="m-title"></div>
+      </div>
+      <div class="m-board" id="m-board"></div>
+      <p class="m-note" id="m-note"></p>
+      <div class="m-nav">
+        <button id="m-prev">← Önceki</button>
+        <span id="m-count"></span>
+        <button id="m-next">Sonraki →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/chess.js"></script>
+  <script src="traps.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

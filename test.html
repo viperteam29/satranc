@@ -13,13 +13,22 @@
       <a class="back" href="index.html">← Tuzak tahtaları</a>
       <h1>Tuzak Testi</h1>
       <div class="test-controls">
-        <label class="sel-wrap">
-          <span>Tuzak</span>
-          <select id="trap"></select>
-        </label>
         <div class="filters" role="group" aria-label="Mod">
           <button class="chip" data-mode="attack">Saldırı</button>
           <button class="chip" data-mode="defense">Savunma (Stockfish)</button>
+          <button class="chip" data-mode="free">Serbest</button>
+        </div>
+        <label class="sel-wrap" id="trap-wrap">
+          <span>Tuzak</span>
+          <select id="trap"></select>
+        </label>
+        <div class="sel-wrap" id="color-wrap" hidden>
+          <span>Rengin</span>
+          <div class="filters" role="group" aria-label="Renk">
+            <button class="chip" data-color="w">Beyaz</button>
+            <button class="chip" data-color="b">Siyah</button>
+            <button class="chip" data-color="r">Rastgele</button>
+          </div>
         </div>
       </div>
       <p class="sub" id="mode-desc"></p>
@@ -35,6 +44,7 @@
       <p class="note-box" id="note" hidden></p>
       <div class="panel-buttons">
         <button id="hint">İpucu</button>
+        <button id="undo" hidden>Geri al</button>
         <button id="restart">Baştan başla</button>
         <button id="next">Sonraki tuzak →</button>
       </div>

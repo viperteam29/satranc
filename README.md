@@ -10,6 +10,7 @@ Satranç çalışmak için açılış tuzakları sitesi. Her tuzağın her hamle
 
 - **Saldırı:** Tuzağı sen kurarsın. Rakip tuzağa düşen hamleleri oynar, sen tuzağın doğru hamlelerini bulursun. Yanlış hamle geri alınır.
 - **Savunma (Stockfish):** Rakip tuzağı kurmaya çalışır; hattan çıkınca Stockfish oynar. Tuzağın hatası ya da Stockfish'e göre 1,5 piyondan fazla kaybettiren hamle geri alınır. Tuzak hattının uzunluğu kadar hamle dayanırsan kazanırsın.
+- **Serbest:** Rengini seçersin. Rakip, oyun hangi tuzağın hattındaysa onu oynar (birden fazla uyarsa rastgele seçer); hiçbir tuzak uymayınca Stockfish oynar. 15 hamle boyunca mat olmazsan kazanırsın. Tuzağa düşersen hangisi olduğu ve dersi gösterilir; "Geri al" ile tekrar deneyebilirsin.
 
 Tuzaklar `traps.js` dosyasındadır. Yeni tuzak eklemek için listeye bir kayıt ekle (hamleler İngilizce SAN ile yazılır, site Türkçe notasyona çevirir).
 

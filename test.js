@@ -63,7 +63,8 @@
   // ---------- Durum ----------
   var S = {};
   var params = new URLSearchParams(location.search);
-  var mode = params.get("mode") === "defense" ? "defense" : "attack";
+  var mode = ["defense", "free"].indexOf(params.get("mode")) >= 0 ? params.get("mode") : "attack";
+  var colorChoice = ["w", "b"].indexOf(params.get("color")) >= 0 ? params.get("color") : "r";
   var trapIndex = Math.max(0, TRAPS.findIndex(function (t) { return t.id === params.get("trap"); }));
 
   function line() { return S.trap.moves.split(/\s+/); }
@@ -76,13 +77,16 @@
   function lastMove() { var h = S.game.history({ verbose: true }); return h[h.length - 1] || null; }
 
   function setStatus(kind, html) { var s = $("status"); s.className = "status " + kind; s.innerHTML = html; }
-  function showNote(ply) {
-    var n = S.trap.notes[ply];
+  function showNote(ply, trap) {
+    trap = trap || S.trap;
+    var n = trap.notes[ply];
     $("note").hidden = !n;
-    if (n) $("note").textContent = label(ply, line()[ply]) + " — " + n;
+    if (n) $("note").textContent = label(ply, trap.moves.split(/\s+/)[ply]) + " — " + n;
   }
   function renderStats() {
-    $("stats").textContent = "Yanlış hamle: " + S.mistakes + " · İpucu: " + S.hints;
+    $("stats").textContent = mode === "free"
+      ? "Kaçtığın tuzak: " + S.escaped.length + " · Geri alma: " + S.undos + " · Öneri: " + S.hints
+      : "Yanlış hamle: " + S.mistakes + " · İpucu: " + S.hints;
   }
   function renderMoves() {
     var h = hist(), ol = $("moves");
@@ -180,6 +184,7 @@
 
   function userMove(from, to, pr) {
     if (mode === "attack") attackUser(from, to, pr);
+    else if (mode === "free") freeUser(from, to, pr);
     else defenseUser(from, to, pr);
   }
 
@@ -362,6 +367,152 @@
     });
   }
 
+  // ---------- Serbest mod ----------
+  var FREE_PLIES = 30; // 15 hamle boyunca mat olmazsan açılıştan sağ çıkarsın
+
+  function prefixMatches(l, h) {
+    if (l.length <= h.length) return false;
+    for (var i = 0; i < h.length; i++) if (strip(h[i]) !== strip(l[i])) return false;
+    return true;
+  }
+  function trapCandidates() {
+    var h = hist(), comp = S.userColor === "w" ? "b" : "w";
+    return TRAPS.filter(function (t) {
+      return (t.side === "white" ? "w" : "b") === comp && prefixMatches(t.moves.split(/\s+/), h);
+    });
+  }
+
+  function freeStep() {
+    var g = S.game, h = hist();
+    if (g.in_checkmate()) return freeFinish(g.turn() === S.userColor ? "lost" : "won");
+    if (g.game_over()) return freeFinish("draw");
+    if (h.length >= FREE_PLIES) return freeFinish("survived");
+    var gen = S.gen;
+    if (g.turn() !== S.userColor) {
+      S.busy = true;
+      render();
+      var cands = trapCandidates();
+      var t = null;
+      if (S.fell && cands.indexOf(S.fell) >= 0) t = S.fell;
+      else if (S.active && cands.indexOf(S.active) >= 0) t = S.active;
+      else if (cands.length) t = cands[Math.floor(Math.random() * cands.length)];
+      var done = function () {
+        if (gen !== S.gen) return;
+        S.busy = false;
+        renderMoves();
+        render();
+        freeStep();
+      };
+      if (t) {
+        S.active = t;
+        setTimeout(function () {
+          if (gen !== S.gen) return;
+          var ply = hist().length;
+          g.move(t.moves.split(/\s+/)[ply]);
+          if (S.fell === t) showNote(ply, t);
+          if (!S.fell && !S.keep) setStatus("info", "Rakip oynadı. Sıra sende.");
+          S.keep = false;
+          done();
+        }, 600);
+      } else {
+        S.active = null;
+        if (!S.keep) setStatus("info", "Stockfish düşünüyor…");
+        getEngine().analyze(g.fen(), THINK_MS).then(function (res) {
+          if (gen !== S.gen) return;
+          if (res.best && res.best !== "(none)") g.move(fromUci(res.best));
+          if (!S.fell && !S.keep) setStatus("info", "Stockfish oynadı. Sıra sende.");
+          S.keep = false;
+          done();
+        });
+      }
+    } else {
+      S.pre = getEngine().analyze(g.fen(), THINK_MS);
+    }
+  }
+
+  function freeUser(from, to, pr) {
+    var ply = hist().length;
+    // Bu hamle bir tuzağın kritik anı mı? (hata tam bu hamlede yapılıyor)
+    var critical = trapCandidates().filter(function (t) { return t.blunder === ply; });
+    var m = S.game.move({ from: from, to: to, promotion: pr || "q" });
+    if (!m) return render();
+    S.hint = null;
+    var fell = null, escaped = [];
+    critical.forEach(function (t) {
+      if (S.tried.indexOf(t) < 0) S.tried.push(t);
+      if (strip(m.san) === strip(t.moves.split(/\s+/)[ply])) fell = t;
+      else escaped.push(t);
+    });
+    if (fell && !S.fell) {
+      S.fell = fell;
+      S.active = fell;
+      setStatus("bad", "<b>" + label(ply, m.san) + "??</b> Eyvah! <b>" + fell.name + "</b> tuzağına düştün.");
+      showNote(ply, fell);
+    } else if (escaped.length) {
+      escaped.forEach(function (t) { if (S.escaped.indexOf(t) < 0) S.escaped.push(t); });
+      S.keep = true;
+      setStatus("ok", "<b>" + label(ply, m.san) + "</b> — <b>" +
+        escaped.map(function (t) { return t.name; }).join(", ") + "</b> tuzağından kaçtın!");
+    } else if (!S.fell) {
+      setStatus("info", "<b>" + label(ply, m.san) + "</b>");
+    }
+    renderMoves();
+    render();
+    renderStats();
+    freeStep();
+  }
+
+  function freeUndo() {
+    if (S.busy) return;
+    var n = S.game.turn() === S.userColor ? 2 : 1;
+    if (S.done && S.game.turn() !== S.userColor) n = 1;
+    if (hist().length < n) n = hist().length;
+    if (!n) return;
+    S.gen++;
+    for (var i = 0; i < n; i++) S.game.undo();
+    S.done = false;
+    S.fell = null;
+    S.active = null;
+    S.hint = null;
+    S.undos++;
+    $("lesson").hidden = true;
+    $("note").hidden = true;
+    setStatus("info", "Hamle geri alındı. Sıra sende.");
+    renderMoves();
+    renderStats();
+    render();
+    freeStep();
+  }
+
+  function freeFinish(kind) {
+    S.done = true;
+    S.busy = false;
+    render();
+    var tried = S.tried.map(function (t) { return t.name; });
+    var esc = S.escaped.map(function (t) { return t.name; });
+    if (kind === "lost") {
+      setStatus("bad", "<b>Mat oldun!</b>" + (S.fell ? " " + S.fell.name + " tuzağı işe yaradı." : "") +
+        " Geri alıp başka bir hamle deneyebilirsin.");
+    } else if (kind === "won") {
+      setStatus("ok", "<b>Sen mat ettin!</b> Harika.");
+    } else if (kind === "draw") {
+      setStatus("info", "Oyun berabere bitti.");
+    } else {
+      setStatus("ok", "<b>Açılıştan sağ çıktın!</b> " + (FREE_PLIES / 2) + " hamle boyunca mat olmadın." +
+        (esc.length ? " Kaçtığın tuzaklar: " + esc.join(", ") + "." : "") +
+        (S.fell ? " Ama " + S.fell.name + " tuzağına düştün, taş kaybettin." : ""));
+    }
+    var les = $("lesson");
+    if (S.fell) {
+      les.hidden = false;
+      les.innerHTML = "<strong>" + S.fell.name + ":</strong> " + S.fell.lesson +
+        ' <a href="index.html#' + S.fell.id + '">Tahtalarda incele →</a>';
+    } else if (tried.length) {
+      les.hidden = false;
+      les.innerHTML = "<strong>Rakibin denediği tuzaklar:</strong> " + tried.join(", ") + ".";
+    }
+  }
+
   // ---------- Genel ----------
   function finish(success) {
     S.done = true;
@@ -389,25 +540,44 @@
       trap: TRAPS[trapIndex],
       game: new Chess(),
       gen: (S.gen || 0) + 1,
-      mistakes: 0, hints: 0, hintLevel: 0,
-      busy: false, done: false, selected: null, hint: null, wrong: null, pre: null
+      mistakes: 0, hints: 0, hintLevel: 0, undos: 0,
+      busy: false, done: false, selected: null, hint: null, wrong: null, pre: null,
+      active: null, fell: null, tried: [], escaped: []
     };
     var trapColor = S.trap.side === "white" ? "w" : "b";
-    S.userColor = mode === "attack" ? trapColor : (trapColor === "w" ? "b" : "w");
+    if (mode === "free") {
+      S.userColor = colorChoice === "r" ? (Math.random() < 0.5 ? "w" : "b") : colorChoice;
+    } else {
+      S.userColor = mode === "attack" ? trapColor : (trapColor === "w" ? "b" : "w");
+    }
     var you = S.userColor === "w" ? "Beyaz" : "Siyah";
 
     document.querySelectorAll("[data-mode]").forEach(function (b) {
       b.classList.toggle("active", b.dataset.mode === mode);
     });
+    document.querySelectorAll("[data-color]").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.color === colorChoice);
+    });
+    var free = mode === "free";
+    $("trap-wrap").hidden = free;
+    $("color-wrap").hidden = !free;
+    $("next").hidden = free;
+    $("undo").hidden = !free;
     $("trap").value = String(trapIndex);
+    var nTraps = TRAPS.filter(function (t) { return (t.side === "white" ? "w" : "b") !== S.userColor; }).length;
     $("mode-desc").innerHTML = mode === "attack"
       ? "<b>" + you + "</b> ile tuzağı sen kuruyorsun. Rakip tuzağa düşen hamleleri oynar; sen tuzağın doğru hamlelerini bul. Yanlış hamle geri alınır."
+      : free
+      ? "<b>" + you + "</b> ile oynuyorsun. Rakip bildiği " + nTraps + " tuzağın hepsini deneyerek seni açılışta mat etmeye çalışır; " +
+        "tuzak hattı bitince Stockfish oynar. " + (FREE_PLIES / 2) + " hamle boyunca mat olmazsan kazanırsın."
       : "<b>" + you + "</b> ile savunuyorsun. Rakip tuzağı kurmaya çalışır, hattan çıkarsan Stockfish oynar. Hata yaparsan hamle geri alınır; " +
         "tuzak hattının sonuna kadar kusursuz savunursan kazanırsın.";
     $("note").hidden = true;
     $("lesson").hidden = true;
     $("hint").textContent = mode === "attack" ? "İpucu" : "Stockfish önerisi";
-    history.replaceState(null, "", "?trap=" + S.trap.id + "&mode=" + mode);
+    history.replaceState(null, "", free
+      ? "?mode=free&color=" + colorChoice
+      : "?trap=" + S.trap.id + "&mode=" + mode);
     renderMoves();
     renderStats();
     render();
@@ -419,8 +589,15 @@
       attackStep();
     } else {
       if (!engine) setStatus("info", "Stockfish yükleniyor…");
-      getEngine().ready.then(function () { if (S.game.history().length === 0 && S.game.turn() !== S.userColor) setStatus("info", "Rakip başlıyor…"); });
-      defenseStep();
+      var gen = S.gen;
+      getEngine().ready.then(function () {
+        if (gen === S.gen && S.game.history().length === 0) {
+          setStatus("info", S.game.turn() === S.userColor
+            ? (free ? "Sıra sende. Dikkatli ol, rakip tuzak peşinde!" : "Sıra sende. Tuzağa düşmeden " + line().length + " yarım hamleyi tamamla.")
+            : "Rakip başlıyor…");
+        }
+      });
+      if (free) freeStep(); else defenseStep();
     }
   }
 
@@ -436,8 +613,12 @@
   document.querySelectorAll("[data-mode]").forEach(function (b) {
     b.onclick = function () { mode = b.dataset.mode; start(); };
   });
+  document.querySelectorAll("[data-color]").forEach(function (b) {
+    b.onclick = function () { colorChoice = b.dataset.color; start(); };
+  });
   $("restart").onclick = start;
   $("next").onclick = function () { trapIndex = (trapIndex + 1) % TRAPS.length; start(); };
+  $("undo").onclick = freeUndo;
   $("hint").onclick = function () { mode === "attack" ? attackHint() : defenseHint(); };
 
   start();

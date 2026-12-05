@@ -159,6 +159,77 @@ h1 { margin: 0 0 4px; font-size: 2rem; letter-spacing: -0.01em; }
 
 .foot { padding: 24px 16px 40px; color: var(--muted); font-size: 0.85rem; }
 
+/* Test bağlantıları (ana sayfa) */
+.test-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.btn {
+  display: inline-block; padding: 6px 12px; border-radius: 6px; font-size: 0.88rem; font-weight: 600;
+  text-decoration: none; border: 1px solid var(--line); background: var(--chip); color: var(--text);
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.top .btn { margin-bottom: 12px; }
+
+/* Test sayfası */
+.back { display: inline-block; margin-bottom: 8px; font-size: 0.9rem; text-decoration: none; }
+.test-controls { display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0 8px; }
+.test-controls .filters { margin: 0; }
+.sel-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); }
+.sel-wrap select {
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; max-width: 100%;
+}
+.test-layout {
+  display: grid; grid-template-columns: minmax(0, 560px) minmax(260px, 1fr);
+  gap: 24px; align-items: start; padding-top: 8px; padding-bottom: 40px;
+}
+.play-board { border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
+.play-board .sq { cursor: pointer; }
+.play-board.locked .sq { cursor: default; }
+.sq.sel::after { content: ""; position: absolute; inset: 0; background: rgba(70, 150, 255, 0.5); }
+.sq.hint::after { content: ""; position: absolute; inset: 0; background: rgba(60, 190, 110, 0.6); }
+.sq.wrong::after { content: ""; position: absolute; inset: 0; background: rgba(230, 50, 40, 0.65); }
+.sq.target::before {
+  content: ""; position: absolute; width: 30%; height: 30%; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28); z-index: 3;
+}
+.sq.target.cap::before {
+  width: auto; height: auto; inset: 4%; background: transparent;
+  border: 0.9cqw solid rgba(0, 0, 0, 0.3);
+}
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.panel h3 { margin: 8px 0 0; font-size: 1rem; }
+.status {
+  padding: 12px 14px; border-radius: 6px; background: var(--surface);
+  border-left: 4px solid var(--accent); min-height: 3.2em;
+}
+.status.ok { border-left-color: var(--good); }
+.status.bad { border-left-color: var(--bad); }
+.note-box { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.panel-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.panel-buttons button {
+  font: inherit; font-size: 0.9rem; padding: 8px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--text);
+}
+.panel-buttons button:hover { border-color: var(--accent); }
+.stats { font-size: 0.85rem; color: var(--muted); }
+.panel .lesson { margin-top: 0; }
+.movelist {
+  margin: 0; padding-left: 2.2em; max-height: 240px; overflow: auto;
+  font-family: ui-monospace, Consolas, monospace; font-size: 0.9rem;
+}
+.promo-box { width: min(360px, 100%); }
+.promo-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.promo-choices button {
+  container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font: inherit; font-size: 0.8rem; padding: 8px 4px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--light-sq); color: #222;
+}
+.promo-choices .pc { font-size: 2.2rem; }
+
+@media (max-width: 800px) {
+  .test-layout { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 520px) {
   h1 { font-size: 1.6rem; }
   .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }

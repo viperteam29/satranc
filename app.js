@@ -89,6 +89,10 @@
         '</span><span class="tag">' + trap.opening + '</span><span class="tag">' + trap.level + "</span></div>" +
         "<h2>" + (ti + 1) + ". " + trap.name + "</h2>" +
         '<p class="summary">' + trap.summary + "</p>" +
+        '<div class="test-links">' +
+          '<a class="btn primary" href="test.html?trap=' + trap.id + '&mode=attack">Saldırı testi</a>' +
+          '<a class="btn" href="test.html?trap=' + trap.id + '&mode=defense">Savunma testi (Stockfish)</a>' +
+        "</div>" +
         '<p class="line">' + positions.map(function (p) {
           var cls = kind(trap, p, positions.length);
           return '<span class="' + cls + '">' + label(p.ply, p.san) + "</span>";
